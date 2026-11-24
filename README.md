@@ -1,7 +1,5 @@
 # Jeu de la vie : diagramme de classes et justification SOLID
 
-Ce document contient le diagramme de classes du projet (en PlantUML, à coller dans draw.io), l'explication de chaque classe, et la démonstration que la conception respecte les principes SOLID et les contraintes de l'énoncé.
-
 ## Sommaire
 
 1. [Diagramme de classes](#1-diagramme-de-classes)
@@ -16,9 +14,6 @@ Ce document contient le diagramme de classes du projet (en PlantUML, à coller d
 ---
 
 ## 1. Diagramme de classes
-
-Pour l'utiliser dans draw.io : **Arrange (Organiser) → Insert (Insérer) → Advanced (Avancé) → PlantUML**, puis coller le code ci-dessous. Une connexion internet est nécessaire, et le résultat est une image.
-
 ```plantuml
 @startuml JeuDeLaVie_SOLID_FR
 skinparam classAttributeIconSize 0
