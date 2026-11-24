@@ -15,7 +15,7 @@
 
 ## 1. Diagramme de classes
 ```plantuml
-@startuml JeuDeLaVie_SOLID_FR
+@startuml JeuDeLaVie
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 
