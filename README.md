@@ -14,143 +14,140 @@
 ---
 
 ## 1. Diagramme de classes
-```plantuml
-@startuml JeuDeLaVie
-skinparam classAttributeIconSize 0
-skinparam shadowing false
+```mermaid
+classDiagram
+    direction TB
 
-' ============ Hiérarchie des états (polymorphisme) ============
-abstract class EtatCellule {
-  + virtual estVivante() = 0
-  + virtual etatSuivant(nbVoisinesVivantes, regle) = 0
-  + virtual ~EtatCellule()
-}
-class EtatVivant {
-  + estVivante() override
-  + etatSuivant(nbVoisinesVivantes, regle) override
-}
-class EtatMort {
-  + estVivante() override
-  + etatSuivant(nbVoisinesVivantes, regle) override
-}
+    %% ============ Hiérarchie des états (polymorphisme) ============
+    class EtatCellule {
+        <<abstract>>
+        +estVivante()*
+        +etatSuivant(nbVoisinesVivantes, regle)*
+        +~EtatCellule()*
+    }
+    class EtatVivant {
+        +estVivante() override
+        +etatSuivant(nbVoisinesVivantes, regle) override
+    }
+    class EtatMort {
+        +estVivante() override
+        +etatSuivant(nbVoisinesVivantes, regle) override
+    }
 
-' ============ Hiérarchie des règles (indépendante) ============
-abstract class IRegle {
-  + virtual naitElle(nbVoisinesVivantes) = 0
-  + virtual survitElle(nbVoisinesVivantes) = 0
-  + virtual ~IRegle()
-}
-class RegleConway {
-  + naitElle(nbVoisinesVivantes) override
-  + survitElle(nbVoisinesVivantes) override
-}
+    %% ============ Hiérarchie des règles (indépendante) ============
+    class IRegle {
+        <<abstract>>
+        +naitElle(nbVoisinesVivantes)*
+        +survitElle(nbVoisinesVivantes)*
+        +~IRegle()*
+    }
+    class RegleConway {
+        +naitElle(nbVoisinesVivantes) override
+        +survitElle(nbVoisinesVivantes) override
+    }
 
-' ============ Hiérarchie du voisinage ============
-abstract class IVoisinage {
-  + virtual voisines(x, y, largeur, hauteur) = 0
-  + virtual ~IVoisinage()
-}
-class VoisinageBorne {
-  + voisines(x, y, largeur, hauteur) override
-}
+    %% ============ Hiérarchie du voisinage ============
+    class IVoisinage {
+        <<abstract>>
+        +voisines(x, y, largeur, hauteur)*
+        +~IVoisinage()*
+    }
+    class VoisinageBorne {
+        +voisines(x, y, largeur, hauteur) override
+    }
 
-' ============ Logique métier (sans SFML) ============
-class Cellule {
-  - etat
-  + estVivante()
-  + changerEtat(etat)
-  + etatSuivant(nbVoisinesVivantes, regle)
-}
-class Grille {
-  - largeur
-  - hauteur
-  - cellules
-  - voisinage
-  + compterVoisinesVivantes(x, y)
-  + estIdentique(autreGrille)
-}
-class Jeu {
-  - grille
-  - regle
-  - numeroIteration
-  + etape()
-  + executer(nbIterationsMax)
-  + estStable()
-}
+    %% ============ Logique métier (sans SFML) ============
+    class Cellule {
+        -etat
+        +estVivante()
+        +changerEtat(etat)
+        +etatSuivant(nbVoisinesVivantes, regle)
+    }
+    class Grille {
+        -largeur
+        -hauteur
+        -cellules
+        -voisinage
+        +compterVoisinesVivantes(x, y)
+        +estIdentique(autreGrille)
+    }
+    class Jeu {
+        -grille
+        -regle
+        -numeroIteration
+        +etape()
+        +executer(nbIterationsMax)
+        +estStable()
+    }
 
-' ============ Fichiers ============
-class LecteurFichier {
-  + lire(chemin)
-}
-abstract class IEcrivain {
-  + virtual ecrire(grille, chemin) = 0
-  + virtual ~IEcrivain()
-}
-class EcrivainFichier {
-  + ecrire(grille, chemin) override
-}
+    %% ============ Fichiers ============
+    class LecteurFichier {
+        +lire(chemin)
+    }
+    class IEcrivain {
+        <<abstract>>
+        +ecrire(grille, chemin)*
+        +~IEcrivain()*
+    }
+    class EcrivainFichier {
+        +ecrire(grille, chemin) override
+    }
 
-' ============ Les deux modes ============
-abstract class IApplication {
-  + virtual lancer() = 0
-  + virtual ~IApplication()
-}
-class ModeConsole {
-  - jeu
-  - ecrivain
-  + lancer() override
-}
-class ModeGraphique {
-  - jeu
-  - afficheur
-  - dureeEntreIterations
-  + lancer() override
-  - gererClavier()
-}
-class AfficheurGrille {
-  + afficher(fenetre, grille)
-}
+    %% ============ Les deux modes ============
+    class IApplication {
+        <<abstract>>
+        +lancer()*
+        +~IApplication()*
+    }
+    class ModeConsole {
+        -jeu
+        -ecrivain
+        +lancer() override
+    }
+    class ModeGraphique {
+        -jeu
+        -afficheur
+        -dureeEntreIterations
+        +lancer() override
+        -gererClavier()
+    }
+    class AfficheurGrille {
+        +afficher(fenetre, grille)
+    }
 
-' ============ Tests unitaires ============
-class TesteurJeu {
-  + verifier(grilleInitiale, grilleAttendue, nbIterations)
-}
+    %% ============ Tests unitaires ============
+    class TesteurJeu {
+        +verifier(grilleInitiale, grilleAttendue, nbIterations)
+    }
 
-' ============ Héritage ============
-EtatCellule <|-- EtatVivant
-EtatCellule <|-- EtatMort
-IRegle <|-- RegleConway
-IVoisinage <|-- VoisinageBorne
-IEcrivain <|-- EcrivainFichier
-IApplication <|-- ModeConsole
-IApplication <|-- ModeGraphique
+    %% ============ Héritage ============
+    EtatCellule <|-- EtatVivant
+    EtatCellule <|-- EtatMort
+    IRegle <|-- RegleConway
+    IVoisinage <|-- VoisinageBorne
+    IEcrivain <|-- EcrivainFichier
+    IApplication <|-- ModeConsole
+    IApplication <|-- ModeGraphique
 
-' ============ Associations ============
-Cellule --> EtatCellule
-EtatCellule ..> IRegle
-Grille "1" *-- "n" Cellule
-Grille o-- IVoisinage
-Jeu *-- Grille
-Jeu o-- IRegle
+    %% ============ Associations ============
+    Cellule --> EtatCellule
+    EtatCellule ..> IRegle
+    Grille "1" *-- "n" Cellule
+    Grille o-- IVoisinage
+    Jeu *-- Grille
+    Jeu o-- IRegle
 
-ModeConsole *-- Jeu
-ModeConsole o-- IEcrivain
-ModeGraphique *-- Jeu
-ModeGraphique *-- AfficheurGrille
-AfficheurGrille ..> Grille
-LecteurFichier ..> Grille
-EcrivainFichier ..> Grille
-TesteurJeu ..> Jeu
+    ModeConsole *-- Jeu
+    ModeConsole o-- IEcrivain
+    ModeGraphique *-- Jeu
+    ModeGraphique *-- AfficheurGrille
+    AfficheurGrille ..> Grille
+    LecteurFichier ..> Grille
+    EcrivainFichier ..> Grille
+    TesteurJeu ..> Jeu
 
-note right of LecteurFichier
-  Appelé par main() : lit le fichier,
-  construit la grille puis le jeu,
-  et choisit le mode à lancer.
-end note
-
-@enduml
+    note for LecteurFichier "Appelé par main() : lit le fichier, construit la grille puis le jeu, et choisit le mode à lancer."
 ```
-
 ---
 
 ## 2. Légende
