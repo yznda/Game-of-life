@@ -1,0 +1,14 @@
+# Exécutables
+main
+tests_unitaires
+main-debug
+*.o
+
+# Résultats générés par le mode console
+*_out/
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.ccls-cache/
+.DS_Store
