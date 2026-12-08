@@ -1,364 +1,371 @@
-# Jeu de la vie : diagramme de classes et justification SOLID
+<div align="center">
 
-## Sommaire
+# Jeu de la vie — Conway
 
-1. [Diagramme de classes](#1-diagramme-de-classes)
-2. [Légende](#2-légende)
-3. [Les classes une par une](#3-les-classes-une-par-une)
-4. [Qui hérite de qui](#4-qui-hérite-de-qui)
-5. [Respect des principes SOLID](#5-respect-des-principes-solid)
-6. [Respect des contraintes de l'énoncé](#6-respect-des-contraintes-de-lénoncé)
-7. [Extensions (bonus) : où elles s'ajoutent](#7-extensions-bonus--où-elles-sajoutent)
-8. [Points de vigilance à l'implémentation](#8-points-de-vigilance-à-limplémentation)
+**Automate cellulaire de John Conway en C++ orienté objet, avec un mode console et une interface graphique SFML.**
+
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
+![SFML](https://img.shields.io/badge/SFML-2.6-8CC445?logo=sfml&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-20%2F20-success)
+![Warnings](https://img.shields.io/badge/warnings-0-success)
+![SOLID](https://img.shields.io/badge/architecture-SOLID-blueviolet)
+
+<img src="docs/assets/jeu_de_la_vie.gif" alt="Animation du jeu de la vie : un canon de Gosper qui tire des planeurs" width="640">
+
+<sub><i>Canon à planeurs de Gosper : une structure fixe qui « tire » un planeur toutes les 30 générations.</i></sub>
+
+</div>
 
 ---
 
-## 1. Diagramme de classes
+## Sommaire
+
+1. [Présentation](#présentation)
+2. [Règles du jeu](#règles-du-jeu)
+3. [Démarrage rapide](#démarrage-rapide)
+4. [Utilisation](#utilisation)
+5. [Format des fichiers](#format-des-fichiers)
+6. [Architecture](#architecture)
+7. [Arborescence](#arborescence)
+8. [Tests unitaires](#tests-unitaires)
+9. [Robustesse et performances](#robustesse-et-performances)
+10. [Avancement du projet](#avancement-du-projet)
+11. [Organisation Git](#organisation-git)
+12. [Équipe](#équipe)
+
+---
+
+## Présentation
+
+Le jeu de la vie est un **automate cellulaire** : une grille de cellules, chacune **vivante** ou **morte**, qui évolue génération après génération selon des règles locales très simples. De ces règles naissent des comportements étonnamment riches : structures stables, oscillateurs, vaisseaux qui se déplacent, canons qui en fabriquent.
+
+Ce projet en propose une implémentation **non procédurale**, pensée pour illustrer la programmation orientée objet et les principes **SOLID** :
+
+- le jeu, la grille et les cellules sont des **classes** ;
+- l'état d'une cellule est une **hiérarchie de classes** exploitant le polymorphisme d'héritage ;
+- les règles de calcul forment une **hiérarchie indépendante**, redéfinissable ;
+- l'interface graphique est **totalement découplée** de la logique métier (les tests compilent sans SFML).
+
+## Règles du jeu
+
+Chaque cellule a **8 voisines** (les cases adjacentes, sans déborder de la grille). Pour passer de la génération `t` à `t+1` :
+
+| Cellule | Voisines vivantes | Génération suivante |
+| :--- | :---: | :--- |
+| Morte | exactement **3** | naît |
+| Vivante | **2** ou **3** | survit |
+| Vivante | autre nombre | meurt (isolement ou surpopulation) |
+
+La simulation s'arrête quand **l'automate n'évolue plus**, ou après un **nombre d'itérations fixé**.
+
+## Démarrage rapide
+
+### Prérequis
+
+| Outil | Version |
+| :--- | :--- |
+| Compilateur C++ | clang++ ou g++ compatible **C++17** |
+| SFML | **2.5 ou 2.6** (l'API SFML 3 est différente) |
+| make | toute version récente |
+
+<details>
+<summary><b>Installer SFML 2</b></summary>
+
+```bash
+# Ubuntu / Debian
+sudo apt install libsfml-dev
+
+# macOS (Homebrew) : SFML 2 est disponible sous le nom sfml@2
+brew install sfml@2
+make SFML_DIR=$(brew --prefix sfml@2)
+```
+
+</details>
+
+### Compiler et lancer
+
+```bash
+git clone <url-du-depot> && cd Game-of-life
+make                                   # compile ./main
+make test                              # compile et lance les tests unitaires
+./main examples/canon_gosper.txt       # demande le mode au lancement
+```
+
+> Autre compilateur : `make CXX=g++`.
+
+## Utilisation
+
+```text
+./main <fichier> [--mode console|graphique] [--iterations N] [--torique]
+```
+
+| Option | Rôle | Défaut |
+| :--- | :--- | :--- |
+| `<fichier>` | Chemin du fichier d'état initial | obligatoire |
+| `--mode console` | Écrit chaque itération dans `<nom_du_fichier>_out/` | demandé au lancement |
+| `--mode graphique` | Affiche la simulation dans une fenêtre SFML | demandé au lancement |
+| `--iterations N` | Nombre maximal d'itérations | 100 (console), illimité (graphique) |
+| `--torique` | Grille torique : les bords opposés sont reliés *(bonus)* | désactivé |
+
+### Mode console
+
+```console
+$ ./main examples/glider.txt --mode console --iterations 20
+Grille chargee : 5 lignes x 10 colonnes
+Mode console : 20 iterations maximum, sortie dans examples/glider_out
+12 iteration(s) ecrite(s).
+Arret : l'automate n'evolue plus (stable a l'iteration 12).
+```
+
+Le dossier `examples/glider_out/` contient alors `iteration_0001.txt`, `iteration_0002.txt`… au même format que le fichier d'entrée.
+
+### Mode graphique
+
+La simulation démarre dès l'ouverture de la fenêtre. L'itération courante, la vitesse et l'état (pause, stable, fin) s'affichent dans la barre de titre.
+
+<div align="center">
+<img src="docs/assets/capture_mode_graphique.png" alt="Capture du mode graphique : canon de Gosper" width="560">
+</div>
+
+| Touche | Action |
+| :---: | :--- |
+| <kbd>↑</kbd> ou <kbd>+</kbd> | Accélérer (durée entre deux itérations ÷ 2, minimum 10 ms) |
+| <kbd>↓</kbd> ou <kbd>−</kbd> | Ralentir (durée × 2, maximum 2 s) |
+| <kbd>Espace</kbd> | Pause / reprise |
+| <kbd>N</kbd> | Avancer d'une seule itération |
+| <kbd>Échap</kbd> | Quitter |
+
+### Exemples fournis
+
+| Fichier | Motif | Comportement |
+| :--- | :--- | :--- |
+| `glider.txt` | Planeur (exemple de l'énoncé) | Se déplace, se bloque contre le bord, devient stable |
+| `planeur_grand.txt` | Planeur sur 30 × 30 | Traverse la grille (essayez `--torique`) |
+| `clignotant.txt` | Clignotant | Oscillateur de période 2 |
+| `bloc.txt` | Bloc | Stable dès la première itération |
+| `pulsar.txt` | Pulsar | Oscillateur de période 3 |
+| `canon_gosper.txt` | Canon de Gosper | Produit un planeur toutes les 30 générations |
+| `aleatoire_80x80.txt` | Grille aléatoire | Équivalent de l'exemple SFML fourni |
+| `erreurs/*.txt` | Fichiers invalides | Démonstration de la gestion d'erreurs |
+
+## Format des fichiers
+
+- **Ligne 1** : dimensions de la grille, `lignes colonnes`.
+- **Lignes suivantes** : une ligne de la grille par ligne de texte, `1` = vivante, `0` = morte, séparées par des espaces.
+
+```text
+5 10
+0 0 1 0 0 0 0 0 0 0
+0 0 0 1 0 0 0 0 0 0
+0 1 1 1 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+```
+
+Le même format est utilisé en **sortie** : un fichier produit par le mode console peut être relu par le programme.
+
+## Architecture
+
+Le code est organisé en **7 familles de classes**. Le cœur métier (familles 1 à 4) ne dépend d'aucune bibliothèque extérieure ; les autres couches l'utilisent, jamais l'inverse.
+
 ```mermaid
 classDiagram
     direction TB
 
-    %% ============ Hiérarchie des états (polymorphisme) ============
     class EtatCellule {
         <<abstract>>
-        +estVivante()*
-        +etatSuivant(nbVoisinesVivantes, regle)*
-        +~EtatCellule()*
+        +estVivante() bool
+        +etatSuivant(n, regle) EtatCellule&
     }
-    class EtatVivant {
-        +estVivante() override
-        +etatSuivant(nbVoisinesVivantes, regle) override
-    }
-    class EtatMort {
-        +estVivante() override
-        +etatSuivant(nbVoisinesVivantes, regle) override
-    }
-
-    %% ============ Hiérarchie des règles (indépendante) ============
     class IRegle {
-        <<abstract>>
-        +naitElle(nbVoisinesVivantes)*
-        +survitElle(nbVoisinesVivantes)*
-        +~IRegle()*
+        <<interface>>
+        +naitElle(n) bool
+        +survitElle(n) bool
     }
-    class RegleConway {
-        +naitElle(nbVoisinesVivantes) override
-        +survitElle(nbVoisinesVivantes) override
-    }
-
-    %% ============ Hiérarchie du voisinage ============
     class IVoisinage {
-        <<abstract>>
-        +voisines(x, y, largeur, hauteur)*
-        +~IVoisinage()*
-    }
-    class VoisinageBorne {
-        +voisines(x, y, largeur, hauteur) override
-    }
-
-    %% ============ Logique métier (sans SFML) ============
-    class Cellule {
-        -etat
-        +estVivante()
-        +changerEtat(etat)
-        +etatSuivant(nbVoisinesVivantes, regle)
-    }
-    class Grille {
-        -largeur
-        -hauteur
-        -cellules
-        -voisinage
-        +compterVoisinesVivantes(x, y)
-        +estIdentique(autreGrille)
-    }
-    class Jeu {
-        -grille
-        -regle
-        -numeroIteration
-        +etape()
-        +executer(nbIterationsMax)
-        +estStable()
-    }
-
-    %% ============ Fichiers ============
-    class LecteurFichier {
-        +lire(chemin)
+        <<interface>>
+        +voisines(x, y, largeur, hauteur)
     }
     class IEcrivain {
-        <<abstract>>
-        +ecrire(grille, chemin)*
-        +~IEcrivain()*
+        <<interface>>
+        +ecrire(grille, chemin)
     }
-    class EcrivainFichier {
-        +ecrire(grille, chemin) override
-    }
-
-    %% ============ Les deux modes ============
     class IApplication {
-        <<abstract>>
-        +lancer()*
-        +~IApplication()*
-    }
-    class ModeConsole {
-        -jeu
-        -ecrivain
-        +lancer() override
-    }
-    class ModeGraphique {
-        -jeu
-        -afficheur
-        -dureeEntreIterations
-        +lancer() override
-        -gererClavier()
-    }
-    class AfficheurGrille {
-        +afficher(fenetre, grille)
+        <<interface>>
+        +lancer()
     }
 
-    %% ============ Tests unitaires ============
-    class TesteurJeu {
-        +verifier(grilleInitiale, grilleAttendue, nbIterations)
-    }
-
-    %% ============ Héritage ============
     EtatCellule <|-- EtatVivant
     EtatCellule <|-- EtatMort
-    IRegle <|-- RegleConway
-    IVoisinage <|-- VoisinageBorne
-    IEcrivain <|-- EcrivainFichier
-    IApplication <|-- ModeConsole
-    IApplication <|-- ModeGraphique
+    IRegle <|.. RegleConway
+    IVoisinage <|.. VoisinageBorne
+    IVoisinage <|.. VoisinageTorique
+    IEcrivain <|.. EcrivainFichier
+    IApplication <|.. ModeConsole
+    IApplication <|.. ModeGraphique
 
-    %% ============ Associations ============
     Cellule --> EtatCellule
     EtatCellule ..> IRegle
     Grille "1" *-- "n" Cellule
     Grille o-- IVoisinage
     Jeu *-- Grille
     Jeu o-- IRegle
-
     ModeConsole *-- Jeu
     ModeConsole o-- IEcrivain
     ModeGraphique *-- Jeu
     ModeGraphique *-- AfficheurGrille
-    AfficheurGrille ..> Grille
     LecteurFichier ..> Grille
-    EcrivainFichier ..> Grille
     TesteurJeu ..> Jeu
-
-    note for LecteurFichier "Appelé par main() : lit le fichier, construit la grille puis le jeu, et choisit le mode à lancer."
 ```
----
 
-## 2. Légende
+| Famille | Classes | Responsabilité |
+| :--- | :--- | :--- |
+| 1. États | `EtatCellule`, `EtatVivant`, `EtatMort` | Ce qu'est une cellule et comment elle évolue (polymorphisme, objets uniques partagés) |
+| 2. Règles | `IRegle`, `RegleConway` | La loi d'évolution, interchangeable (B3/S23) |
+| 3. Voisinage | `IVoisinage`, `VoisinageBorne`, `VoisinageTorique` | Quelles cases sont voisines (borné ou torique) |
+| 4. Cœur métier | `Cellule`, `Grille`, `Jeu` | Stockage, comptage des voisines, calcul des générations, détection de la stabilité |
+| 5. Fichiers | `LecteurFichier`, `IEcrivain`, `EcrivainFichier` | Lecture validée du fichier d'entrée, écriture des résultats |
+| 6. Modes | `IApplication`, `ModeConsole`, `ModeGraphique`, `AfficheurGrille` | Les deux façons d'utiliser le programme ; seule cette couche connaît SFML |
+| 7. Tests | `TesteurJeu` | Vérifie l'état de la grille après *n* itérations |
 
-| Symbole | Signification |
-|---|---|
-| `+` | Public |
-| `-` | Privé |
-| `virtual ... = 0` | Méthode virtuelle pure : pas de corps dans la classe mère, les filles doivent la redéfinir. La classe est alors abstraite. |
-| `override` | Méthode redéfinie dans une classe fille |
-| `virtual ~Classe()` | Destructeur virtuel, nécessaire pour supprimer un objet via un pointeur vers la classe mère |
-| `<\|--` | Héritage (la flèche pointe vers la mère) |
-| `*--` | Composition : le tout possède les parties, qui disparaissent avec lui |
-| `o--` | Agrégation : l'objet est fourni de l'extérieur et peut être remplacé |
-| `-->` | Association (utilise) |
-| `..>` | Dépendance (utilise ponctuellement) |
-| Pastille **A** | Classe abstraite |
-| Pastille **C** | Classe concrète |
+### Principes SOLID appliqués
 
-Tous les attributs sont privés (encapsulation) et toutes les méthodes sont publiques, sauf `gererClavier()` qui est interne à `ModeGraphique`.
+| Principe | Mise en œuvre |
+| :--- | :--- |
+| **S**ingle responsibility | `Grille` ne lit pas de fichier, `Jeu` n'écrit rien, `AfficheurGrille` ne contient aucune règle |
+| **O**pen / closed | Le bonus torique a été ajouté par une nouvelle classe (`VoisinageTorique`) sans modifier `Grille` ni `Jeu` |
+| **L**iskov substitution | Chaque classe fille respecte le contrat de sa mère ; les modes sont interchangeables pour `main()` |
+| **I**nterface segregation | 5 interfaces de 1 ou 2 méthodes chacune |
+| **D**ependency inversion | `Jeu`, `Grille` et `ModeConsole` reçoivent des abstractions par leur constructeur ; seuls `Assembleur` (appelé par `main`) et les tests créent des classes concrètes |
 
----
+Les diagrammes de **classes**, d'**activité** et de **séquence** (PlantUML) sont dans [`docs/diagrammes/`](docs/diagrammes/).
 
-## 3. Les classes une par une
+## Arborescence
 
-### Famille 1 : les états des cellules
+```text
+Game-of-life/
+├── Makefile
+├── README.md
+├── docs/
+│   ├── assets/              # GIF et captures du README
+│   └── diagrammes/          # classes, activité, séquence (PlantUML)
+├── examples/                # fichiers d'entrée (+ erreurs/ : fichiers invalides)
+├── include/                 # en-têtes (.hpp), mêmes sous-dossiers que src/
+│   ├── IApplication.hpp
+│   ├── app/                 # LigneDeCommande (options) et Assembleur (racine de composition)
+│   ├── domain/              # cœur métier, sans SFML
+│   ├── io/                  # lecture / écriture des fichiers
+│   ├── console/             # mode console
+│   └── gui/                 # mode graphique (SFML)
+├── src/                     # sources (.cpp)
+│   ├── main.cpp             # point d'entrée (20 lignes) : lit les options, assemble, lance
+│   ├── app/  domain/  io/  console/  gui/
+└── tests/                   # TesteurJeu + programme de tests
+```
 
-| Classe | Rôle | Hérite de |
-|---|---|---|
-| `EtatCellule` | Classe abstraite : dit si l'état est vivant et calcule l'état suivant | aucune (mère) |
-| `EtatVivant` | État d'une cellule vivante : elle survit si la règle le permet, sinon devient morte | `EtatCellule` |
-| `EtatMort` | État d'une cellule morte : elle naît si la règle le permet, sinon reste morte | `EtatCellule` |
+## Tests unitaires
 
-L'état connaît son propre comportement. Il n'y a donc pas de `if (cellule.vivante)` dans le code : on appelle `etat->etatSuivant(...)` et le polymorphisme choisit la bonne version à l'exécution.
+```console
+$ make test
+[ OK ]    Regle de Conway (B3/S23)
+[ OK ]    Polymorphisme des etats
+[ OK ]    Motif stable : bloc
+[ OK ]    Oscillateur : clignotant
+[ OK ]    Vaisseau : planeur
+...
+[ OK ]    Erreur : formats invalides (13 cas)
+[ OK ]    Ecriture puis relecture identique
 
-### Famille 2 : les règles de calcul
+20 / 20 tests reussis
+```
 
-| Classe | Rôle | Hérite de |
-|---|---|---|
-| `IRegle` | Classe abstraite : `naitElle(n)` et `survitElle(n)` | aucune (mère) |
-| `RegleConway` | Naissance à exactement 3 voisines vivantes, survie à 2 ou 3 | `IRegle` |
+La fonction centrale, demandée par l'énoncé, est paramétrée par la grille attendue et un nombre d'itérations :
 
-Les règles sont séparées des états : l'état dit **ce qu'est** la cellule, la règle dit **selon quelle loi** elle évolue. Changer la loi ne touche donc pas aux états.
+```cpp
+bool TesteurJeu::verifier(const Grille& grilleInitiale,
+                          const Grille& grilleAttendue,
+                          int nbIterations) const;
+```
 
-### Famille 3 : le voisinage
+| Catégorie | Cas couverts |
+| :--- | :--- |
+| Motifs | bloc (stable), clignotant (oscillateur), planeur (vaisseau) |
+| Cas limites | grille vide, cellule seule, bordures sans débordement |
+| Extension torique | motif à cheval sur le bord, planeur qui fait le tour du tore |
+| Conditions d'arrêt | arrêt sur stabilité, arrêt au nombre maximal |
+| Fichiers | exemple de l'énoncé, fins de ligne Windows, aller-retour écriture / lecture |
+| Erreurs | fichier absent et 13 formats invalides |
 
-| Classe | Rôle | Hérite de |
-|---|---|---|
-| `IVoisinage` | Classe abstraite : donne les coordonnées des voisines d'une cellule | aucune (mère) |
-| `VoisinageBorne` | Les 8 cellules adjacentes, sans les bords de la grille | `IVoisinage` |
+Les tests n'utilisent **aucune bibliothèque externe** et sont compilés **sans SFML**, ce qui prouve le découplage entre logique et affichage. Ils passent aussi sous AddressSanitizer et UndefinedBehaviorSanitizer.
 
-### Famille 4 : le cœur métier
+## Robustesse et performances
 
-| Classe | Rôle | Hérite de |
-|---|---|---|
-| `Cellule` | Contient un état (`etat`) et le fait évoluer | aucune |
-| `Grille` | Contient les dimensions, les cellules et le voisinage. Compte les voisines vivantes, compare deux grilles | aucune |
-| `Jeu` | Possède la grille et la règle. Avance d'une itération (`etape`), répète (`executer`), détecte la stabilité (`estStable`) | aucune |
+**Robustesse** — chaque erreur produit un message précis et un code de retour non nul :
 
-### Famille 5 : les fichiers
+```console
+$ ./main examples/erreurs/valeur_invalide.txt --mode console
+Erreur : examples/erreurs/valeur_invalide.txt, ligne 3 : valeur « 2 » invalide (0 ou 1 attendu)
+```
 
-| Classe | Rôle | Hérite de |
-|---|---|---|
-| `LecteurFichier` | Lit le fichier d'entrée (taille, puis matrice de 0 et 1) et construit la grille. Gère les erreurs de format. | aucune |
-| `IEcrivain` | Classe abstraite : écrire une grille quelque part | aucune (mère) |
-| `EcrivainFichier` | Écrit une grille dans un fichier, au même format que l'entrée | `IEcrivain` |
+Sont détectés : fichier absent ou vide, en-tête invalide, dimensions nulles, négatives ou démesurées, valeurs autres que `0`/`1`, lignes trop courtes ou trop longues, lignes manquantes ou en trop, options inconnues. Les fins de ligne Windows (`\r\n`) sont acceptées.
 
-### Famille 6 : les deux modes et l'affichage
+**Performances** :
 
-| Classe | Rôle | Hérite de |
-|---|---|---|
-| `IApplication` | Classe abstraite : `lancer()` | aucune (mère) |
-| `ModeConsole` | Exécute les `n` itérations et écrit chaque état dans le dossier `<nom_du_fichier_dentree>_out` | `IApplication` |
-| `ModeGraphique` | Ouvre la fenêtre SFML, lance la simulation, gère le clavier et la durée entre itérations | `IApplication` |
-| `AfficheurGrille` | Dessine une grille avec SFML, en lecture seule | aucune |
+- grille stockée dans un seul `std::vector` contigu ;
+- voisines de chaque case pré-calculées une seule fois ;
+- deux objets d'état partagés par toutes les cellules (patron *Poids-mouche*) : aucune allocation par itération ;
+- double tampon échangé par `std::swap` en temps constant ;
+- stabilité détectée pendant le calcul, sans second parcours ;
+- rendu SFML en un seul appel `draw()` grâce à un `sf::VertexArray`.
 
-### Famille 7 : les tests
+## Avancement du projet
 
-| Classe | Rôle | Hérite de |
-|---|---|---|
-| `TesteurJeu` | `verifier(grilleInitiale, grilleAttendue, nbIterations)` : lance le jeu `n` fois et compare à la grille attendue | aucune |
+### Étape 1 — Conception
+- [x] Diagramme de classes
+- [x] Diagramme d'activité
+- [x] Diagramme de séquence
 
-Une simple fonction libre suffirait aussi, l'énoncé demande « une ou plusieurs fonctions de tests ».
+### Étape 2 — Mode console
+- [x] Hiérarchie des états de cellule (polymorphisme)
+- [x] Hiérarchie des règles, indépendante des états
+- [x] Classes `Cellule`, `Grille`, `Jeu`
+- [x] Lecture du fichier d'entrée avec gestion des erreurs
+- [x] Calcul des itérations et détection de la stabilité
+- [x] Écriture de chaque itération dans `<nom_du_fichier>_out`
+- [x] Chemin du fichier passé en paramètre
 
----
+### Étape 3 — Tests unitaires
+- [x] Fonction de test paramétrée par la grille attendue et un nombre d'itérations
+- [x] Motifs stables, oscillateurs, vaisseaux
+- [x] Cas limites et cas d'erreur
 
-## 4. Qui hérite de qui
+### Étape 4 — Interface graphique
+- [ ] Classe d'affichage sans logique métier
+- [ ] Simulation lancée au démarrage
+- [ ] Durée entre deux itérations contrôlable au clavier
+- [ ] Même cœur métier que le mode console
+- [ ] Choix du mode au lancement
 
-| Classe mère (abstraite) | Classes filles |
-|---|---|
-| `EtatCellule` | `EtatVivant`, `EtatMort` |
-| `IRegle` | `RegleConway` |
-| `IVoisinage` | `VoisinageBorne` |
-| `IEcrivain` | `EcrivainFichier` |
-| `IApplication` | `ModeConsole`, `ModeGraphique` |
+### Extensions (bonus)
+- [ ] Grille torique (`--torique`)
+- [ ] Cellules obstacles
+- [ ] Constructions pré-programmées au clavier
+- [ ] Parallélisation du calcul
 
-Les classes `Cellule`, `Grille`, `Jeu`, `LecteurFichier`, `AfficheurGrille` et `TesteurJeu` n'ont pas de classe mère : elles utilisent les hiérarchies ci-dessus par association ou composition.
+## Organisation Git
 
----
+- Un dépôt commun, utilisé par les deux membres du binôme.
+- Une branche par fonctionnalité (`feature/etats`, `feature/console`, `feature/gui`…), fusionnée dans `main` une fois validée et testée.
+- Des commits **petits, fréquents et explicites**.
+- Chaque membre est capable d'expliquer l'intégralité du code.
 
-## 5. Respect des principes SOLID
+## Équipe
 
-### S : responsabilité unique (*Single Responsibility*)
+| Nom | Rôle |
+| :--- | :--- |
+| Barkache Amine | Developpeur |
+| Tristan Sonn | Chef de projet |
 
-> Une classe ne doit avoir qu'une seule raison de changer.
-
-| Classe | Son unique responsabilité | Ce qui la ferait changer |
-|---|---|---|
-| `Cellule` | Porter un état | La façon de stocker l'état |
-| `Grille` | La géométrie : dimensions, accès aux cellules, comptage des voisines | La structure de la grille |
-| `Jeu` | Le déroulement : itérations et condition d'arrêt | La logique d'une partie |
-| `LecteurFichier` | Lire le format d'entrée | Le format du fichier |
-| `EcrivainFichier` | Écrire le format de sortie | Le format de sortie |
-| `AfficheurGrille` | Dessiner la grille | L'apparence |
-| `ModeGraphique` | Fenêtre, événements, rythme | L'interface utilisateur |
-
-**Choix lié :** `Grille` ne lit ni n'écrit de fichiers, sinon elle aurait trois raisons de changer (la logique, le format d'entrée, le format de sortie).
-
-### O : ouvert à l'extension, fermé à la modification (*Open/Closed*)
-
-> On ajoute des comportements en ajoutant des classes, sans modifier celles qui existent.
-
-| Besoin futur | Ce qu'on ajoute | Ce qu'on ne modifie pas |
-|---|---|---|
-| Nouvelle règle (par exemple HighLife) | Une fille de `IRegle` | `Jeu`, `Cellule`, états |
-| Grille torique (bonus) | `VoisinageTorique`, fille de `IVoisinage` | `Grille` |
-| Cellules obstacles (bonus) | `EtatObstacle`, fille de `EtatCellule` | `Grille`, `Jeu`, règles |
-| Nouveau mode (par exemple un mode « tests ») | Une fille de `IApplication` | Le cœur métier |
-| Écriture dans un autre format | Une fille de `IEcrivain` | `ModeConsole` |
-
-**Choix lié :** c'est pour cela que le voisinage est une hiérarchie (`IVoisinage`). Sans elle, `Grille` aurait le voisinage écrit en dur et le bonus torique obligerait à la modifier.
-
-### L : substitution de Liskov (*Liskov Substitution*)
-
-> Une classe fille doit pouvoir remplacer sa mère partout, sans surprise.
-
-- `EtatVivant` et `EtatMort` peuvent être utilisées partout où on attend un `EtatCellule`.
-- `RegleConway` peut remplacer n'importe quel `IRegle` dans `Jeu`.
-- `ModeConsole` et `ModeGraphique` sont interchangeables pour `main()`, qui appelle simplement `lancer()`.
-
-**Condition à respecter dans le code :** une fille ne doit pas affaiblir le contrat de la mère (pas d'exception inattendue, pas de méthode laissée vide ou inutilisable).
-
-### I : ségrégation des interfaces (*Interface Segregation*)
-
-> Mieux vaut plusieurs interfaces courtes qu'une grande interface.
-
-| Interface | Nombre de méthodes (hors destructeur) |
-|---|---|
-| `EtatCellule` | 2 |
-| `IRegle` | 2 |
-| `IVoisinage` | 1 |
-| `IEcrivain` | 1 |
-| `IApplication` | 1 |
-
-Chaque classe fille n'implémente que ce dont elle a besoin : aucune méthode vide ou inutile à redéfinir.
-
-### D : inversion de dépendance (*Dependency Inversion*)
-
-> Les classes de haut niveau dépendent d'abstractions, pas de classes concrètes.
-
-| Classe de haut niveau | Dépend de (abstraction) | Et pas de (concret) |
-|---|---|---|
-| `Jeu` | `IRegle` | `RegleConway` |
-| `EtatVivant`, `EtatMort` | `IRegle` | `RegleConway` |
-| `Grille` | `IVoisinage` | `VoisinageBorne` |
-| `ModeConsole` | `IEcrivain` | `EcrivainFichier` |
-| `main()` | `IApplication` | `ModeConsole`, `ModeGraphique` |
-
-**Conséquence :** les classes concrètes ne sont choisies et créées qu'à un seul endroit (le `main()`), qui assemble les objets. Cela permet aussi de tester avec de faux objets (par exemple un écrivain qui n'écrit rien).
-
----
-
-## 6. Respect des contraintes de l'énoncé
-
-| Contrainte de l'énoncé | Où dans le diagramme |
-|---|---|
-| Le jeu, la grille et les cellules en classes | `Jeu`, `Grille`, `Cellule` |
-| État des cellules en hiérarchie, avec polymorphisme d'héritage | `EtatCellule` ← `EtatVivant`, `EtatMort` |
-| Règles dans une hiérarchie indépendante, redéfinissable | `IRegle` ← `RegleConway` |
-| Séparation de la partie visuelle et de la logique métier | Seules `ModeGraphique` et `AfficheurGrille` utilisent SFML |
-| Lecture du fichier d'entrée (taille, puis matrice de 0 et 1) | `LecteurFichier` |
-| Mode console : une sortie par itération dans `<nom_du_fichier_dentree>_out` | `ModeConsole` + `IEcrivain` / `EcrivainFichier` |
-| Mode graphique avec durée entre itérations contrôlable | `ModeGraphique` (`dureeEntreIterations`, `gererClavier()`) |
-| Arrêt quand l'automate n'évolue plus, ou après un nombre fixé d'itérations | `Jeu.estStable()` et `Jeu.executer(nbIterationsMax)` |
-| Tests unitaires paramétrés par la grille attendue et un nombre d'itérations | `TesteurJeu.verifier(...)` |
-| Diagramme de classes | Ce document |
-| Respect de SOLID | Section 5 |
-
----
-
-## 7. Extensions (bonus) : où elles s'ajoutent
-
-| Bonus | Ajout nécessaire | Classes existantes modifiées |
-|---|---|---|
-| Grille torique | `VoisinageTorique` (fille de `IVoisinage`) | Aucune, seulement le choix fait dans `main()` |
-| Cellules obstacles | `EtatObstacle` (fille de `EtatCellule`), dont `etatSuivant` renvoie toujours lui-même | Aucune |
-| Constructions pré-programmées | Une hiérarchie `Motif` (par exemple `Planeur`, `Clignotant`) et un traitement des touches dans `ModeGraphique` | `ModeGraphique` uniquement |
-| Parallélisation | Calcul des lignes de la génération suivante sur plusieurs threads | `Jeu.etape()` uniquement |
-
-Le fonctionnement de base reste intact, comme l'exige l'énoncé pour les extensions.
-
----
-
-## 8. Points de vigilance à l'implémentation
-
-Un diagramme seul ne prouve pas SOLID : le respect final dépend du code. Points à surveiller :
-
-1. **Liskov** : les filles doivent respecter le contrat de leur mère. Aucune fille ne doit lever une exception ou ne rien faire là où la mère promet un résultat.
-2. **Inversion de dépendance** : `Jeu`, `Grille` et `ModeConsole` doivent recevoir leurs dépendances (règle, voisinage, écrivain) par leur constructeur, sous forme de pointeur ou de référence vers l'abstraction. Si un `new RegleConway` apparaît à l'intérieur de `Jeu`, le principe D est cassé.
-3. **Destructeurs virtuels** : obligatoires dans `EtatCellule`, `IRegle`, `IVoisinage`, `IEcrivain` et `IApplication`.
-4. **Calcul de la génération suivante** : lire l'ancienne grille et écrire dans une nouvelle, jamais en place, sinon les cellules déjà mises à jour faussent le comptage des voisines.
-5. **`ModeGraphique`** est la classe la plus chargée (fenêtre, boucle, clavier, rythme). Si elle grossit trop, on peut en extraire la gestion du clavier dans une classe dédiée.
-6. **Couplage des deux états** : `EtatVivant` doit renvoyer un `EtatMort` et inversement. Pour éviter de créer un objet à chaque itération, ces deux états peuvent être des objets uniques et partagés (un seul `EtatVivant` et un seul `EtatMort` pour toute la grille).
-7. **Robustesse** : `LecteurFichier` doit gérer le fichier absent, les dimensions incohérentes et les valeurs autres que 0 ou 1.
+<div align="center">
+<sub>Projet de programmation orientée objet — CESI · C++17 · SFML</sub>
+</div>
