@@ -250,14 +250,16 @@ Game-of-life/
 │   ├── assets/              # GIF et captures du README
 │   └── diagrammes/          # classes, activité, séquence (PlantUML)
 ├── examples/                # fichiers d'entrée (+ erreurs/ : fichiers invalides)
-├── src/
-│   ├── main.cpp             # point d'entrée (20 lignes) : lit les options, assemble, lance
+├── include/                 # en-têtes (.hpp), mêmes sous-dossiers que src/
 │   ├── IApplication.hpp
 │   ├── app/                 # LigneDeCommande (options) et Assembleur (racine de composition)
 │   ├── domain/              # cœur métier, sans SFML
 │   ├── io/                  # lecture / écriture des fichiers
 │   ├── console/             # mode console
 │   └── gui/                 # mode graphique (SFML)
+├── src/                     # sources (.cpp)
+│   ├── main.cpp             # point d'entrée (20 lignes) : lit les options, assemble, lance
+│   ├── app/  domain/  io/  console/  gui/
 └── tests/                   # TesteurJeu + programme de tests
 ```
 

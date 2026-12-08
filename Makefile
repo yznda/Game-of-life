@@ -9,7 +9,7 @@
 #   SFML installé ailleurs :    make SFML_DIR=/opt/homebrew/opt/sfml@2
 
 CXX      = clang++
-CXXFLAGS = -std=c++17 -Wall -Wextra -pedantic -O2 -Isrc
+CXXFLAGS = -std=c++17 -Wall -Wextra -pedantic -O2 -Iinclude
 
 # Chemin optionnel vers une installation de SFML 2 (en-têtes + bibliothèques)
 SFML_DIR ?=
@@ -27,7 +27,7 @@ LIBS_SFML = -lsfml-graphics -lsfml-window -lsfml-system
 SRC_COEUR = $(wildcard src/domain/*.cpp) $(wildcard src/io/*.cpp)
 SRC_APP   = $(SRC_COEUR) $(wildcard src/console/*.cpp) $(wildcard src/gui/*.cpp) $(wildcard src/app/*.cpp) src/main.cpp
 SRC_TESTS = $(SRC_COEUR) $(wildcard tests/*.cpp)
-HEADERS   = $(shell find src tests -name '*.hpp')
+HEADERS   = $(shell find include tests -name '*.hpp')
 
 all: main
 
