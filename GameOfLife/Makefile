@@ -25,7 +25,7 @@ LIBS_SFML = -lsfml-graphics -lsfml-window -lsfml-system
 
 # Le cœur (domain + io) est partagé entre le programme et les tests.
 SRC_COEUR = $(wildcard src/domain/*.cpp) $(wildcard src/io/*.cpp)
-SRC_APP   = $(SRC_COEUR) $(wildcard src/console/*.cpp) $(wildcard src/gui/*.cpp) src/main.cpp
+SRC_APP   = $(SRC_COEUR) $(wildcard src/console/*.cpp) $(wildcard src/gui/*.cpp) $(wildcard src/app/*.cpp) src/main.cpp
 SRC_TESTS = $(SRC_COEUR) $(wildcard tests/*.cpp)
 HEADERS   = $(shell find src tests -name '*.hpp')
 
