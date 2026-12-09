@@ -340,14 +340,14 @@ Sont détectés : fichier absent ou vide, en-tête invalide, dimensions nulles, 
 - [x] Cas limites et cas d'erreur
 
 ### Étape 4 — Interface graphique
-- [ ] Classe d'affichage sans logique métier
-- [ ] Simulation lancée au démarrage
-- [ ] Durée entre deux itérations contrôlable au clavier
-- [ ] Même cœur métier que le mode console
-- [ ] Choix du mode au lancement
+- [x] Classe d'affichage sans logique métier
+- [x] Simulation lancée au démarrage
+- [x] Durée entre deux itérations contrôlable au clavier
+- [x] Même cœur métier que le mode console
+- [x] Choix du mode au lancement
 
 ### Extensions (bonus)
-- [ ] Grille torique (`--torique`)
+- [x] Grille torique (`--torique`)
 - [ ] Cellules obstacles
 - [ ] Constructions pré-programmées au clavier
 - [ ] Parallélisation du calcul
